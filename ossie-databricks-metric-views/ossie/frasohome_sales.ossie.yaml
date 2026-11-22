@@ -1,0 +1,128 @@
+# FraSoHome sales semantics, written once in Apache Ossie.
+# Spec: Apache Ossie core metadata spec 0.3.0.dev0 (the draft the reference converters validate against,
+# apache/ossie-converters @ 62a61ba, November 2026). Fabric semantic views accept 0.2.0.dev0 only.
+#
+# The model is deliberately mixed, so every outcome of the trip to Databricks shows up:
+#   - dataset-scoped metrics with portable SQL (+ a DAX dialect for Fabric)  -> become measures
+#   - net_sales_py, DAX only                                                -> no SQL, no measure
+#   - net_sales_per_store, model-scoped                                     -> stays in the Ossie file
+#   - relationships                                                         -> stay in the Ossie file
+version: 0.3.0.dev0
+name: frasohome_sales
+description: Official sales definitions for FraSoHome, a fictional home-furnishing retailer.
+ai_context:
+  instructions: >-
+    "Net sales" always means gross sales minus returns. Never sum the signed amount column to
+    answer a net sales question.
+datasets:
+  - name: movimientos
+    source: main.frasohome_semantics.fact_movimientos
+    description: One row per sales or return line, in store (POS) and online.
+    primary_key: [fact_id]
+    fields:
+      - name: fact_id
+        expression: {sql: fact_id}
+      - name: fecha
+        expression: {sql: fecha}
+        datatype: Date
+        description: Movement date, without time.
+      - name: canal
+        expression: {sql: canal}
+        description: Sales channel, POS or ONLINE.
+      - name: tipo_movimiento
+        expression: {sql: tipo_movimiento}
+        description: VENTA for a sale line, DEVOLUCION for a return line.
+      - name: categoria
+        expression: {sql: categoria}
+      - name: product_id
+        expression: {sql: product_id}
+      - name: store_id
+        expression: {sql: store_id}
+      - name: doc_id
+        expression: {sql: doc_id}
+      - name: importe_abs
+        expression: {sql: importe_abs}
+        datatype: Decimal
+        description: Line amount, always positive.
+      - name: importe_signed
+        expression: {sql: importe_signed}
+        datatype: Decimal
+        description: Line amount with sign (returns negative).
+    metrics:
+      - name: gross_sales
+        description: Sale lines only. Returns are not subtracted.
+        ai_context:
+          synonyms: [gross revenue, ventas brutas]
+        expression:
+          sql: "SUM(CASE WHEN tipo_movimiento = 'VENTA' THEN importe_abs ELSE 0 END)"
+          dialects:
+            - dialect: DAX
+              expression: "CALCULATE(SUM('movimientos'[importe_abs]), 'movimientos'[tipo_movimiento] = \"VENTA\")"
+      - name: returns_amount
+        description: Return lines, as a positive amount.
+        expression:
+          sql: "SUM(CASE WHEN tipo_movimiento = 'DEVOLUCION' THEN importe_abs ELSE 0 END)"
+          dialects:
+            - dialect: DAX
+              expression: "CALCULATE(SUM('movimientos'[importe_abs]), 'movimientos'[tipo_movimiento] = \"DEVOLUCION\")"
+      - name: net_sales
+        description: The official figure. Gross sales minus returns. Not the sum of the signed amount.
+        ai_context:
+          synonyms: [net revenue, ventas netas]
+        expression:
+          # Ossie has no metric-to-metric references inside a dataset, so the logic is restated.
+          sql: "SUM(CASE WHEN tipo_movimiento = 'VENTA' THEN importe_abs ELSE 0 END) - SUM(CASE WHEN tipo_movimiento = 'DEVOLUCION' THEN importe_abs ELSE 0 END)"
+          dialects:
+            - dialect: DAX
+              expression: "[gross_sales] - [returns_amount]"
+      - name: signed_amount
+        description: Sum of the signed line amount. Kept to show why it is NOT net sales.
+        expression:
+          sql: "SUM(importe_signed)"
+      - name: orders
+        description: Distinct sales documents (tickets and online orders).
+        expression:
+          sql: "COUNT(DISTINCT CASE WHEN tipo_movimiento = 'VENTA' THEN doc_id END)"
+          dialects:
+            - dialect: DAX
+              expression: "CALCULATE(DISTINCTCOUNT('movimientos'[doc_id]), 'movimientos'[tipo_movimiento] = \"VENTA\")"
+      - name: net_sales_py
+        description: Written for Fabric only. Time intelligence in DAX has no SQL equivalent here.
+        expression:
+          dialects:
+            - dialect: DAX
+              expression: "CALCULATE([net_sales], SAMEPERIODLASTYEAR('fecha'[fecha]))"
+  - name: productos
+    source: main.frasohome_semantics.dim_productos
+    description: One row per catalogue product.
+    primary_key: [product_id]
+    fields:
+      - name: product_id
+        expression: {sql: product_id}
+      - name: marca
+        expression: {sql: marca}
+  - name: tiendas
+    source: main.frasohome_semantics.dim_tiendas
+    description: One row per physical store, plus the ONLINE channel.
+    primary_key: [store_id]
+    fields:
+      - name: store_id
+        expression: {sql: store_id}
+      - name: region
+        expression: {sql: region}
+relationships:
+  - name: movimientos_to_productos
+    from: movimientos
+    to: productos
+    from_columns: [product_id]
+    to_columns: [product_id]
+  - name: movimientos_to_tiendas
+    from: movimientos
+    to: tiendas
+    from_columns: [store_id]
+    to_columns: [store_id]
+metrics:
+  - name: net_sales_per_store
+    description: Model-scoped. Net sales divided by the number of physical stores.
+    expression:
+      sql: "AGG(movimientos.net_sales) / COUNT(DISTINCT tiendas.store_id)"

@@ -1,0 +1,76 @@
+# Databricks-native metric view for FraSoHome sales (metric view YAML 1.1).
+# __CATALOG__ and __SCHEMA__ are replaced by `ossie-dbx deploy`.
+# This is the definition the engine owns: joins, grain, windows and agent metadata live here.
+version: 1.1
+comment: Official FraSoHome sales metrics. Net sales = gross sales minus returns.
+source: __CATALOG__.__SCHEMA__.fact_movimientos
+joins:
+  - name: producto
+    source: __CATALOG__.__SCHEMA__.dim_productos
+    on: source.product_id = producto.product_id
+  - name: tienda
+    source: __CATALOG__.__SCHEMA__.dim_tiendas
+    on: source.store_id = tienda.store_id
+fields:
+  - name: fecha
+    expr: source.fecha
+  - name: mes
+    expr: DATE_TRUNC('MONTH', source.fecha)
+    display_name: Month
+  - name: anio
+    expr: YEAR(source.fecha)
+    display_name: Year
+  - name: canal
+    expr: source.canal
+    display_name: Channel
+    synonyms: [channel, canal de venta]
+  - name: categoria
+    expr: source.categoria
+    display_name: Category
+  - name: marca
+    expr: producto.marca
+    display_name: Brand
+  - name: region
+    expr: tienda.region
+    display_name: Region
+measures:
+  - name: gross_sales
+    expr: SUM(CASE WHEN source.tipo_movimiento = 'VENTA' THEN source.importe_abs ELSE 0 END)
+    display_name: Gross sales
+    comment: Sale lines only. Returns are not subtracted.
+    synonyms: [gross revenue, ventas brutas]
+  - name: returns_amount
+    expr: SUM(CASE WHEN source.tipo_movimiento = 'DEVOLUCION' THEN source.importe_abs ELSE 0 END)
+    display_name: Returns
+  - name: net_sales
+    expr: MEASURE(gross_sales) - MEASURE(returns_amount)
+    display_name: Net sales
+    comment: The official figure. Gross sales minus returns. Not the sum of the signed amount.
+    synonyms: [net revenue, ventas netas, facturación neta]
+  - name: return_rate
+    expr: MEASURE(returns_amount) / NULLIF(MEASURE(gross_sales), 0)
+    display_name: Return rate
+  - name: orders
+    expr: COUNT(DISTINCT CASE WHEN source.tipo_movimiento = 'VENTA' THEN source.doc_id END)
+    display_name: Orders
+  - name: avg_ticket
+    expr: MEASURE(gross_sales) / NULLIF(MEASURE(orders), 0)
+    display_name: Average ticket
+  - name: net_sales_month
+    expr: SUM(CASE WHEN source.tipo_movimiento = 'VENTA' THEN source.importe_abs WHEN source.tipo_movimiento = 'DEVOLUCION' THEN -source.importe_abs ELSE 0 END)
+    display_name: Net sales (month)
+    window:
+      - order: mes
+        range: current
+        semiadditive: last
+  - name: net_sales_py
+    expr: SUM(CASE WHEN source.tipo_movimiento = 'VENTA' THEN source.importe_abs WHEN source.tipo_movimiento = 'DEVOLUCION' THEN -source.importe_abs ELSE 0 END)
+    display_name: Net sales (same month, previous year)
+    window:
+      - order: mes
+        range: current
+        offset: -12 month
+        semiadditive: last
+  - name: yoy_growth_pct
+    expr: (MEASURE(net_sales_month) - MEASURE(net_sales_py)) / NULLIF(MEASURE(net_sales_py), 0)
+    display_name: Net sales growth vs previous year

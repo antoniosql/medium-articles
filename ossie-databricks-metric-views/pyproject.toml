@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ossie-databricks-metric-views"
+version = "0.1.0"
+description = "FraSoHome sales semantics in Apache Ossie, deployed as Databricks Unity Catalog metric views"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Antonio Soto"}]
+dependencies = [
+  "pyyaml>=6.0",
+  "databricks-sdk>=0.40",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0,<10.0",
+  "jsonschema>=4.23",
+  "ruff>=0.9,<1.0",
+]
+
+[project.scripts]
+ossie-dbx = "ossie_dbx.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
