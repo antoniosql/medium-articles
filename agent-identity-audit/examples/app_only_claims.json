@@ -1,0 +1,8 @@
+{
+  "aud": "api://frasohome-gold",
+  "iss": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0",
+  "azp": "3f1c7a52-0d8e-4b7a-9a61-2c5e8b1d4f90",
+  "oid": "3f1c7a52-0d8e-4b7a-9a61-2c5e8b1d4f90",
+  "idtyp": "app",
+  "roles": ["Gold.Sales.Read"]
+}

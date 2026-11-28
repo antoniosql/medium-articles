@@ -4,8 +4,7 @@
 [![Databricks](https://img.shields.io/badge/Databricks-Unity%20Catalog%20metric%20views-FF3621.svg)](https://docs.databricks.com/aws/en/metric-views/)
 [![Apache Ossie](https://img.shields.io/badge/Apache%20Ossie-0.3.0.dev0-6E4C9E.svg)](https://github.com/apache/ossie)
 
-Companion code for the Medium article **One Ossie File, Two Engines: What Reaches Databricks Metric Views**.
-<!-- TODO: add the Medium link once published -->
+Companion code for the Medium article **[Apache Ossie Meets Databricks Metric Views: What Survives the Trip](https://medium.com/@antoniosql/apache-ossie-meets-databricks-metric-views-what-survives-the-trip-1def936e9aa7)**.
 <!-- TODO: before publishing, run `bash scripts/convert.sh && ossie-dbx deploy --converter-output build` against a workspace and record the date and runtime here -->
 
 > FraSoHome, a fictional home-furnishing retailer, has three correct "net sales" figures in the same table.

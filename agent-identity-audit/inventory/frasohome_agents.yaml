@@ -1,0 +1,126 @@
+# FraSoHome unattended agent inventory (fictional company, synthetic data).
+#
+# One entry per agent that runs on a schedule or on events, without a person watching.
+# The point of the file is to answer, in writing, three questions for every agent:
+#   1. With which identity does it run, and in whose name?
+#   2. What can that identity do that the job does not need?
+#   3. Who answers for it, by name, and what happens when that person leaves?
+#
+# access_pattern values (what the token or the session says about the caller):
+#   inherited_user : runs inside a person's session or with that person's stored credentials.
+#                    The platform sees the person, not an agent.
+#   on_behalf_of   : agent identity acting for a signed-in user (OAuth on-behalf-of flow).
+#   autonomous     : agent identity acting on its own (app-only token, no user).
+#   agent_user     : the agent's own user account (mailbox, calendar, Teams presence).
+#   api_key        : static key or secret; no identity provider token is issued.
+
+company: FraSoHome
+reviewed: 2026-11-28
+
+agents:
+  - id: collections-reminders
+    description: Every night, reads overdue invoices and emails a reminder to each customer.
+    platform: custom-harness
+    schedule: "0 3 * * *"
+    access_pattern: inherited_user
+    runs_as: maria.lopez@frasohome.example
+    identity: null
+    owner: maria.lopez@frasohome.example
+    owner_status: active
+    permissions_granted: [Invoices.Read, Customers.ReadWrite, Mail.Send, Mail.Read, Files.ReadWrite.All]
+    permissions_needed: [Invoices.Read, Mail.Send]
+    actions:
+      - {name: send_reminder_email, reversible: false, requires_approval: false}
+    logs_permission_used: false
+    spend_cap_eur: null
+    unattended_flag_source: config
+
+  - id: stock-replenishment-bot
+    description: Background bot that drafts purchase orders when stock falls below the reorder point.
+    platform: snowflake
+    schedule: "event: stock_below_reorder_point"
+    access_pattern: inherited_user
+    runs_as: javier.rey@frasohome.example
+    identity: null
+    also_registered_as: [entra-agent-id]   # connected to the agent registry, which gives it its own identity too
+    owner: javier.rey@frasohome.example
+    owner_status: left
+    permissions_granted: [SALES.READ, STOCK.READ, PURCHASING.WRITE, FINANCE.READ]
+    permissions_needed: [STOCK.READ, PURCHASING.WRITE]
+    actions:
+      - {name: draft_purchase_order, reversible: true, requires_approval: false}
+      - {name: send_purchase_order_to_supplier, reversible: false, requires_approval: true}
+    logs_permission_used: true
+    spend_cap_eur: 40
+    unattended_flag_source: config
+
+  - id: nightly-sales-digest
+    description: Builds the morning sales digest for store managers from the gold layer.
+    platform: foundry
+    schedule: "30 5 * * 1-6"
+    access_pattern: autonomous
+    runs_as: agent:nightly-sales-digest
+    identity: 3f1c7a52-0d8e-4b7a-9a61-2c5e8b1d4f90
+    owner: lucia.vidal@frasohome.example
+    owner_status: active
+    permissions_granted: [Gold.Sales.Read, Mail.Send.StoreManagers]
+    permissions_needed: [Gold.Sales.Read, Mail.Send.StoreManagers]
+    actions:
+      - {name: send_digest_to_store_managers, reversible: false, requires_approval: false}
+    approval_waiver: "Internal distribution list only, fixed template; reviewed by the owner on 2026-11-20."
+    logs_permission_used: true
+    spend_cap_eur: 15
+    unattended_flag_source: config
+
+  - id: pipeline-healer
+    description: Watches failed pipeline runs overnight, patches the notebook and re-runs it.
+    platform: fabric
+    schedule: "event: pipeline_failed"
+    access_pattern: inherited_user
+    runs_as: data-eng-oncall@frasohome.example
+    identity: null
+    owner: carlos.mendez@frasohome.example
+    owner_status: active
+    permissions_granted: [Workspace.Admin, Lakehouse.ReadWrite.All]
+    permissions_needed: [Notebook.ReadWrite, Pipeline.Run]
+    actions:
+      - {name: rerun_pipeline, reversible: true, requires_approval: false}
+      - {name: drop_and_recreate_table, reversible: false, requires_approval: true}
+    logs_permission_used: true
+    spend_cap_eur: null
+    unattended_flag_source: content   # it reads "UNATTENDED=true" from the failed run's log
+
+  - id: supplier-portal-sync
+    description: Pulls supplier price lists into the bronze layer every hour.
+    platform: custom-harness
+    schedule: "0 * * * *"
+    access_pattern: api_key
+    runs_as: "key: supplier-portal (vault)"
+    identity: null
+    owner: null
+    owner_status: unknown
+    permissions_granted: [SupplierPortal.FullAccess]
+    permissions_needed: [SupplierPortal.PriceLists.Read]
+    actions:
+      - {name: write_bronze_files, reversible: true, requires_approval: false}
+    logs_permission_used: false
+    spend_cap_eur: 10
+    unattended_flag_source: none
+
+  - id: regional-sales-qa
+    description: Answers sales questions in Teams; must not show a manager rows from other regions.
+    platform: foundry
+    schedule: "event: teams_message"
+    access_pattern: on_behalf_of
+    runs_as: "signed-in user"
+    identity: 9b2e4d71-6c3a-4f08-8e15-7a0d2c6b3e44
+    delegation_reason: "Row-level security by region lives on the user; the agent must see only what the asker sees."
+    owner: lucia.vidal@frasohome.example
+    owner_status: active
+    permissions_granted: [Gold.Sales.Read]
+    permissions_needed: [Gold.Sales.Read]
+    actions:
+      - {name: answer_question, reversible: true, requires_approval: false}
+    logs_permission_used: true
+    spend_cap_eur: 25
+    unattended_flag_source: none

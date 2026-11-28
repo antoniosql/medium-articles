@@ -1,0 +1,8 @@
+{
+  "aud": "00000003-0000-0000-c000-000000000000",
+  "iss": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0",
+  "azp": "9b2e4d71-6c3a-4f08-8e15-7a0d2c6b3e44",
+  "oid": "5d0c1b8e-2f4a-4c6d-9e3b-1a7f0e2d8c55",
+  "preferred_username": "ana.costa@frasohome.example",
+  "scp": "Sales.Read.Region User.Read"
+}

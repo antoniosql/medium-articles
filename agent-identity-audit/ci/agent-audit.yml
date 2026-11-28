@@ -1,0 +1,17 @@
+# Example GitHub Actions gate. Copy to .github/workflows/agent-audit.yml in the repository that
+# holds your agent inventory: any pull request that adds or changes an agent must pass the audit.
+name: Agent identity audit
+on:
+  pull_request:
+    paths: ["inventory/**"]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "git+https://github.com/antoniosql/medium-articles.git#subdirectory=agent-identity-audit"
+      - run: agent-audit check inventory/agents.yaml --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - run: agent-audit check inventory/agents.yaml
