@@ -1,0 +1,4 @@
+- {id: board-overview, kind: dashboard, title: Active customers, file: dashboards/board_overview.sql}
+- {id: loyalty-board, kind: dashboard, title: Active customers, file: dashboards/loyalty_board.sql}
+- {id: loyalty-members, kind: dashboard, title: Members by region, file: dashboards/loyalty_members.sql}
+- {id: churn-features, kind: notebook, title: Churn model population, file: notebooks/churn_features.sql}

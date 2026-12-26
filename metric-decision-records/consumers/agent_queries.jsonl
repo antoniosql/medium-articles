@@ -1,0 +1,3 @@
+{"id": "sales-agent/q1", "question": "How many active customers do we have?", "sql": "SELECT COUNT(DISTINCT customer_id) AS n FROM purchases WHERE purchase_date > CURRENT_DATE - INTERVAL 12 MONTH"}
+{"id": "sales-agent/q2", "question": "Active customers by region", "sql": "SELECT region, COUNT(*) AS n FROM active_customers GROUP BY region"}
+{"id": "sales-agent/q3", "question": "How many active clients do we have right now?", "sql": "SELECT COUNT(customer_id) AS n FROM purchases WHERE NOT returned AND purchase_date > CURRENT_DATE - INTERVAL 180 DAY"}

@@ -1,0 +1,4 @@
+duckdb>=1.1
+sqlglot>=25
+PyYAML>=6
+pytest>=8

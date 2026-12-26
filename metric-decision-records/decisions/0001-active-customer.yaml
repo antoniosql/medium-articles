@@ -1,0 +1,35 @@
+id: MDR-0001
+term: active customer
+also_known_as: [active customers, active clients, clientes activos]
+status: accepted            # proposed | accepted | superseded
+decided_on: 2026-12-10
+decided_by: [Commercial, Finance, Loyalty, Data]
+owner: elena.vidal@frasohome.example   # a person, not a team
+review_by: 2027-06-10
+used_for: The figure reported to the board and repurchase campaigns.
+
+canonical:
+  name: active_customer
+  metric: active_customers             # metrics/active_customers.sql
+  meaning: At least one purchase in the last 12 months that was not returned.
+  why: It is the population a repurchase campaign can act on, in store or online.
+  sql: |
+    SELECT DISTINCT customer_id FROM purchases
+    WHERE NOT returned
+      AND purchase_date > CURRENT_DATE - INTERVAL 12 MONTH
+
+rejected:
+  - name: member
+    meaning: Loyalty membership in force today.
+    why_not: A membership can be in force for a year without a purchase.
+    use_instead: Report it as "members".
+    sql: |
+      SELECT customer_id FROM customers
+      WHERE membership_end >= CURRENT_DATE
+  - name: buyer
+    meaning: Any purchase in the last 12 months, returned or not.
+    why_not: Someone who sent everything back would count as active.
+    use_instead: Report it as "buyers".
+    sql: |
+      SELECT DISTINCT customer_id FROM purchases
+      WHERE purchase_date > CURRENT_DATE - INTERVAL 12 MONTH
